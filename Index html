@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Gambling Rock • Paper • Scissors</title>
+<meta name="color-scheme" content="light dark" />
+<style>
+  :root{
+    --bg: #0b0f14;
+    --card: rgba(255,255,255,.08);
+    --card-border: rgba(255,255,255,.12);
+    --text: #e8eef6;
+    --muted: #a9b4c2;
+    --accent: #6aa2ff;
+    --win: #3ad07a;
+    --lose: #ff5c7a;
+    --draw: #ffc857;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg: #f5f7fb;
+      --card: rgba(255,255,255,.9);
+      --card-border: rgba(0,0,0,.06);
+      --text: #111827;
+      --muted: #4b5563;
+      --accent: #3b82f6;
+      --shadow: 0 10px 25px rgba(0,0,0,.08);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    color:var(--text); background: radial-gradient(1200px 800px at 20% -10%, rgba(106,162,255,.15), transparent 60%),
+                         radial-gradient(1000px 700px at 120% 120%, rgba(58,208,122,.18), transparent 60%), var(--bg);
+    display:flex; flex-direction:column; gap:16px; padding:20px;
+  }
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  }
+  .brand{
+    display:flex; align-items:center; gap:12px;
+  }
+  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(140deg,var(--accent),#9b8cff); box-shadow:var(--shadow); display:grid; place-items:center; color:white; font-weight:800}
+  h1{font-size:1.25rem; margin:0; letter-spacing:.3px}
+  .muted{color:var(--muted); font-size:.92rem}
+  .row{display:flex; gap:16px; flex-wrap:wrap}
+  .card{
+    background:var(--card); border:1px solid var(--card-border); border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:16px; backdrop-filter:saturate(130%) blur(8px);
+  }
+  .panel{display:flex; gap:16px; flex-wrap:wrap}
+  .stat{
+    min-width:160px; padding:14px 16px; border-radius:12px; border:1px dashed var(--card-border); background:linear-gradient(180deg, rgba(255,255,255,.04), transparent);
+  }
+  .stat .label{font-size:.8rem;color:var(--muted)}
+  .stat .value{font-size:1.2rem; font-weight:700; margin-top:4px}
+  .controls{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  button, .seg input+label{
+    cursor:pointer; border:none; border-radius:12px; padding:12px 14px; background:rgba(255,255,255,.06);
+    color:var(--text); font-weight:600; transition:transform .06s ease, background .2s ease, box-shadow .2s ease;
+  }
+  button:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(135deg,var(--accent),#8c6eff); color:white; box-shadow: var(--shadow)}
+  button.ghost{background:transparent; border:1px solid var(--card-border)}
+  button.warn{background:linear-gradient(135deg,#ff6b6b,#ff8e8e); color:white}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  .seg{display:flex; gap:6px; align-items:center; flex-wrap:wrap}
+  .seg input{display:none}
+  .seg input+label{border:1px solid var(--card-border); padding:8px 12px}
+  .seg input:checked+label{background:var(--accent); color:white}
+  .bet{
+    display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.06); border:1px solid var(--card-border); border-radius:12px; padding:6px;
+  }
+  .bet input{width:90px; background:transparent; border:none; outline:none; color:var(--text); font-weight:700; font-size:1rem; text-align:center}
+  .arena{display:grid; grid-template-columns: 1fr auto 1fr; gap:14px; align-items:center}
+  .vs{font-weight:800; opacity:.6; letter-spacing:1px}
+  .player, .cpu{display:grid; gap:10px}
+  .hand{
+    display:grid; place-items:center; border:1px solid var(--card-border); border-radius:16px; min-height:140px; font-size:64px;
+    background: linear-gradient(180deg, rgba(255,255,255,.05), transparent);
+  }
+  .choices{display:flex; gap:10px; flex-wrap:wrap}
+  .choice{
+    display:flex; gap:8px; align-items:center
+  }
+  .choice input{display:none}
+  .choice input+label{border:1px solid var(--card-border); padding:10px 12px; border-radius:12px; display:flex; align-items:center; gap:8px}
+  .choice input:checked+label{outline:2px solid var(--accent)}
+  .progress{height:8px; background:rgba(255,255,255,.08); border-radius:999px; overflow:hidden; border:1px solid var(--card-border)}
+  .progress > div{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),#6ee7b7)}
+  .badge{
+    display:inline-block; padding:6px 10px; border-radius:999px; font-size:.8rem; font-weight:800;
+  }
+  .badge.win{background:rgba(58,208,122,.18); color:var(--win); border:1px solid rgba(58,208,122,.35)}
+  .badge.lose{background:rgba(255,92,122,.14); color:var(--lose); border:1px solid rgba(255,92,122,.35)}
+  .badge.draw{background:rgba(255,200,87,.14); color:var(--draw); border:1px solid rgba(255,200,87,.35)}
+  table{width:100%; border-collapse:collapse; font-size:.92rem}
+  th,td{padding:10px 8px; text-align:left; border-bottom:1px dashed var(--card-border)}
+  th{color:var(--muted); font-weight:700}
+  .right{justify-self:end; text-align:right}
+  footer{margin-top:auto; opacity:.7; font-size:.9rem}
+  .grid{display:grid; grid-template-columns: 1.1fr .9fr; gap:16px}
+  @media (max-width: 900px){ .grid{grid-template-columns: 1fr} .arena{grid-template-columns: 1fr; gap:8px} .vs{display:none} .hand{min-height:100px; font-size:52px}}
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important}
+  }
+  .toast{
+    position:fixed; inset:auto 16px 16px auto; background:var(--card); border:1px solid var(--card-border); padding:12px 14px; border-radius:12px; box-shadow:var(--shadow);
+    transform:translateY(12px); opacity:0; pointer-events:none;
+  }
+  .toast.show{opacity:1; transform:translateY(0); pointer-events:auto}
+  .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace}
+  .link{color:var(--accent); text-decoration:none}
+  .kbd{border:1px solid var(--card-border); border-bottom-width:3px; background:rgba(255,255,255,.06); padding:2px 6px; border-radius:6px; font-weight:700}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">RPS</div>
+      <div>
+        <h1 aria-live="polite">Gambling Rock • Paper • Scissors</h1>
+        <div class="muted">Best of <span id="bestOfLabel">3</span> • fair RNG • keyboard: <span class="kbd">R</span> <span class="kbd">P</span> <span class="kbd">S</span> / <span class="kbd">Enter</span></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="soundBtn" class="ghost" aria-pressed="true" aria-label="Toggle sound">🔊 Sound</button>
+      <button id="resetBalBtn" class="warn" title="Reset saved balance">Reset Balance</button>
+      <button id="newMatchBtn" class="primary">New Match</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: Game -->
+    <section class="card" aria-label="Game area">
+      <div class="panel">
+        <div class="stat">
+          <div class="label">Balance</div>
+          <div class="value" id="balance">₹—</div>
+        </div>
+        <div class="stat">
+          <div class="label">Current Bet</div>
+          <div class="value" id="betReadout">₹—</div>
+        </div>
+        <div class="stat">
+          <div class="label">Score (You : CPU)</div>
+          <div class="value"><span id="youScore">0</span> : <span id="cpuScore">0</span></div>
+        </div>
+        <div class="stat">
+          <div class="label">Round</div>
+          <div class="value"><span id="roundNow">1</span>/<span id="roundMax">3</span></div>
+        </div>
+      </div>
+
+      <div class="row" style="align-items:center; justify-content:space-between; margin-top:8px">
+        <div class="seg" role="radiogroup" aria-label="Best of">
+          <input type="radio" name="bestof" id="bo3" value="3" checked />
+          <label for="bo3">Best of 3</label>
+          <input type="radio" name="bestof" id="bo5" value="5" />
+          <label for="bo5">Best of 5</label>
+          <input type="radio" name="bestof" id="bo9" value="9" />
+          <label for="bo9">Best of 9</label>
+        </div>
+
+        <div class="controls">
+          <div class="bet" aria-label="Bet controls">
+            <button id="betMinus" aria-label="Decrease bet">−</button>
+            <input id="betInput" inputmode="numeric" pattern="[0-9]*" value="50" aria-label="Bet amount" />
+            <button id="betPlus" aria-label="Increase bet">+</button>
+          </div>
+          <button id="allInBtn" class="ghost">All‑in</button>
+        </div>
+      </div>
+
+      <div class="progress" aria-label="Round progress" style="margin:14px 0 8px">
+        <div id="progressBar"></div>
+      </div>
+
+      <div class="arena" aria-live="polite">
+        <div class="player">
+          <div class="muted">You</div>
+          <div class="hand" id="youHand" aria-label="Your hand" data-emoji="❔">❔</div>
+          <div class="choices" role="radiogroup" aria-label="Your move">
+            <div class="choice">
+              <input type="radio" name="move" id="rock" value="rock" />
+              <label for="rock">🪨 Rock</label>
+            </div>
+            <div class="choice">
+              <input type="radio" name="move" id="paper" value="paper" />
+              <label for="paper">📄 Paper</label>
+            </div>
+            <div class="choice">
+              <input type="radio" name="move" id="scissors" value="scissors" />
+              <label for="scissors">✂️ Scissors</label>
+            </div>
+          </div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="cpu">
+          <div class="muted">Computer</div>
+          <div class="hand" id="cpuHand" aria-label="Computer hand" data-emoji="❔">❔</div>
+          <div>
+            <span id="lastOutcome" class="badge draw">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:space-between; margin-top:12px">
+        <div class="muted">Tip: pick your move then press <span class="kbd">Enter</span> or click **Play Round**</div>
+        <button id="playBtn" class="primary">Play Round</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: History & Info -->
+    <aside class="card">
+      <h2 style="margin:6px 0 10px 0; font-size:1.05rem">Round History</h2>
+      <table aria-label="History table">
+        <thead><tr><th>#</th><th class="right">Bet</th><th>You</th><th>CPU</th><th>Result</th><th class="right">Δ Balance</th></tr></thead>
+        <tbody id="historyBody"><tr><td colspan="6" class="muted">No rounds yet.</td></tr></tbody>
+      </table>
+      <div class="muted" style="margin-top:10px">Keyboard: <span class="kbd">R</span>ock, <span class="kbd">P</span>aper, <span class="kbd">S</span>cissors</div>
+    </aside>
+  </div>
+
+  <footer class="muted">
+    For fun only. No real money. RNG via <span class="mono">Math.random()</span>. © You
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(()=>{
+  // ====== State ======
+  const EMOJI = { rock:"🪨", paper:"📄", scissors:"✂️" };
+  const MOVES = Object.keys(EMOJI);
+  const OUT = { WIN:"win", LOSE:"lose", DRAW:"draw" };
+
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+  const els = {
+    balance: $("#balance"),
+    betInput: $("#betInput"),
+    betMinus: $("#betMinus"),
+    betPlus: $("#betPlus"),
+    allInBtn: $("#allInBtn"),
+    betReadout: $("#betReadout"),
+    youHand: $("#youHand"),
+    cpuHand: $("#cpuHand"),
+    youScore: $("#youScore"),
+    cpuScore: $("#cpuScore"),
+    roundNow: $("#roundNow"),
+    roundMax: $("#roundMax"),
+    bestOfRadios: $$("input[name='bestof']"),
+    playBtn: $("#playBtn"),
+    lastOutcome: $("#lastOutcome"),
+    progressBar: $("#progressBar"),
+    historyBody: $("#historyBody"),
+    newMatchBtn: $("#newMatchBtn"),
+    resetBalBtn: $("#resetBalBtn"),
+    soundBtn: $("#soundBtn"),
+    toast: $("#toast"),
+    bestOfLabel: $("#bestOfLabel")
+  };
+
+  // Persistent balance
+  const BALANCE_KEY = "rps.balance.v1";
+  const SOUND_KEY = "rps.sound.v1";
+
+  let state = {
+    balance: loadBalance() ?? 1000,
+    bet: 50,
+    youScore: 0,
+    cpuScore: 0,
+    round: 1,
+    roundMax: 3,
+    history: [],
+    sound: loadSoundPref(),
+  };
+
+  function loadBalance(){
+    const v = localStorage.getItem(BALANCE_KEY);
+    return v ? Number(v) : null;
+  }
+  function saveBalance(v){
+    localStorage.setItem(BALANCE_KEY, String(v));
+  }
+  function loadSoundPref(){
+    const v = localStorage.getItem(SOUND_KEY);
+    return v ? v === "1" : true;
+  }
+  function saveSoundPref(flag){
+    localStorage.setItem(SOUND_KEY, flag ? "1" : "0");
+  }
+
+  // ====== UI Helpers ======
+  function fmt(n){ return "₹" + Number(n).toLocaleString("en-IN"); }
+  function badge(text, type){
+    return `<span class="badge ${type}">${text}</span>`;
+  }
+  function setHand(el, move){
+    el.dataset.emoji = move ? EMOJI[move] : "❔";
+    el.textContent = el.dataset.emoji;
+  }
+  function setOutcome(o){
+    if(o === OUT.WIN){ els.lastOutcome.className = "badge win"; els.lastOutcome.textContent = "You win"; fx("win"); }
+    else if(o === OUT.LOSE){ els.lastOutcome.className = "badge lose"; els.lastOutcome.textContent = "You lose"; fx("lose"); }
+    else { els.lastOutcome.className = "badge draw"; els.lastOutcome.textContent = "Draw"; fx("draw"); }
+  }
+  function progress(){
+    const played = (state.round - 1);
+    const total = state.roundMax;
+    const pct = Math.min(100, Math.max(0, (played/total)*100));
+    els.progressBar.style.width = pct + "%";
+  }
+  function toast(msg, ms=1500){
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    setTimeout(()=> els.toast.classList.remove("show"), ms);
+  }
+
+  // ====== Sound (WebAudio minimal, safe on mobile toggle) ======
+  let audioCtx;
+  function initAudio(){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  function beep(freq=440, dur=0.08, type="sine", gain=0.035){
+    if(!state.sound) return;
+    try{
+      initAudio();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.value = gain;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + dur);
+    }catch{}
+  }
+  function fx(kind){
+    if(kind==="win"){ beep(880, .08, "triangle"); beep(1320, .08, "triangle"); }
+    else if(kind==="lose"){ beep(200, .1, "sawtooth"); }
+    else { beep(520, .07, "sine"); }
+  }
+
+  // ====== Game Logic ======
+  function cpuPick(){
+    const i = Math.floor(Math.random()*3);
+    return MOVES[i];
+  }
+  function judge(a,b){
+    if(a===b) return OUT.DRAW;
+    if((a==="rock" && b==="scissors") || (a==="paper" && b==="rock") || (a==="scissors" && b==="paper")) return OUT.WIN;
+    return OUT.LOSE;
+  }
+
+  function updateBet(n){
+    const val = Math.max(1, Math.floor(Number(n)||0));
+    const cap = Math.max(1, Math.min(val, state.balance));
+    state.bet = cap;
+    els.betInput.value = cap;
+    els.betReadout.textContent = fmt(cap);
+  }
+
+  function syncUI(){
+    els.balance.textContent = fmt(state.balance);
+    els.youScore.textContent = state.youScore;
+    els.cpuScore.textContent = state.cpuScore;
+    els.roundNow.textContent = state.round;
+    els.roundMax.textContent = state.roundMax;
+    els.bestOfLabel.textContent = state.roundMax;
+    progress();
+    updateBet(state.bet);
+    setHand(els.youHand, null);
+    setHand(els.cpuHand, null);
+    setOutcome(OUT.DRAW);
+    els.soundBtn.setAttribute("aria-pressed", state.sound ? "true" : "false");
+    els.soundBtn.textContent = state.sound ? "🔊 Sound" : "🔈 Muted";
+    renderHistory();
+    saveBalance(state.balance);
+  }
+
+  function renderHistory(){
+    const body = els.historyBody;
+    if(state.history.length === 0){
+      body.innerHTML = `<tr><td colspan="6" class="muted">No rounds yet.</td></tr>`;
+      return;
+    }
+    const rows = state.history.slice(-10).map(h=>{
+      const resultBadge = h.outcome===OUT.WIN ? badge("Win","win") : h.outcome===OUT.LOSE ? badge("Lose","lose") : badge("Draw","draw");
+      const dBal = h.delta>0 ? `+${fmt(h.delta)}` : (h.delta<0 ? `−${fmt(Math.abs(h.delta))}` : fmt(0));
+      return `<tr>
+        <td>${h.index}</td>
+        <td class="right">${fmt(h.bet)}</td>
+        <td>${EMOJI[h.you]}</td>
+        <td>${EMOJI[h.cpu]}</td>
+        <td>${resultBadge}</td>
+        <td class="right">${dBal}</td>
+      </tr>`;
+    }).reverse().join("");
+    body.innerHTML = rows;
+  }
+
+  function endIfMatchOver(){
+    const need = Math.ceil(state.roundMax/2);
+    if(state.youScore >= need || state.cpuScore >= need || state.round > state.roundMax){
+      const final = state.youScore === state.cpuScore ? OUT.DRAW : (state.youScore>state.cpuScore?OUT.WIN:OUT.LOSE);
+      const txt = final===OUT.WIN ? "Match over — You win! 🎉" : final===OUT.LOSE ? "Match over — You lose. 😵" : "Match over — Draw. 🤝";
+      toast(txt, 2200);
+      fx(final===OUT.WIN?"win":final===OUT.LOSE?"lose":"draw");
+      return true;
+    }
+    return false;
+  }
+
+  function playRound(){
+    // Validate bet and move
+    const sel = document.querySelector("input[name='move']:checked");
+    if(!sel){ toast("Pick Rock / Paper / Scissors first."); beep(300,.06,"square"); return; }
+    if(state.balance <= 0){ toast("You're out of funds. Reset balance or lower bet."); return; }
+    if(state.bet > state.balance){ updateBet(state.balance); toast("Bet adjusted to available balance."); }
+
+    const you = sel.value;
+    const cpu = cpuPick();
+
+    setHand(els.youHand, you);
+    setHand(els.cpuHand, cpu);
+
+    const result = judge(you, cpu);
+    setOutcome(result);
+
+    // Winnings: +bet for win, -bet for loss, 0 for draw
+    let delta = 0;
+    if(result===OUT.WIN) delta = state.bet;
+    if(result===OUT.LOSE) delta = -state.bet;
+
+    state.balance += delta;
+    saveBalance(state.balance);
+
+    if(result===OUT.WIN) state.youScore++;
+    else if(result===OUT.LOSE) state.cpuScore++;
+
+    state.history.push({ index: state.history.length+1, you, cpu, outcome: result, bet: state.bet, delta });
+
+    els.youScore.textContent = state.youScore;
+    els.cpuScore.textContent = state.cpuScore;
+    els.balance.textContent = fmt(state.balance);
+    renderHistory();
+
+    state.round++;
+    progress();
+    els.roundNow.textContent = Math.min(state.round, state.roundMax);
+
+    endIfMatchOver();
+  }
+
+  // ====== Events ======
+  els.betMinus.addEventListener("click", ()=> updateBet(state.bet - 10));
+  els.betPlus.addEventListener("click", ()=> updateBet(state.bet + 10));
+  els.betInput.addEventListener("input", e=> updateBet(e.target.value));
+  els.allInBtn.addEventListener("click", ()=> updateBet(state.balance));
+
+  els.bestOfRadios.forEach(r=> r.addEventListener("change", ()=>{
+    state.roundMax = Number(document.querySelector("input[name='bestof']:checked").value);
+    els.roundMax.textContent = state.roundMax;
+    els.bestOfLabel.textContent = state.roundMax;
+    progress();
+  }));
+
+  els.playBtn.addEventListener("click", playRound);
+
+  document.addEventListener("keydown", (e)=>{
+    if(e.key.toLowerCase()==="r") $("#rock").checked = true;
+    if(e.key.toLowerCase()==="p") $("#paper").checked = true;
+    if(e.key.toLowerCase()==="s") $("#scissors").checked = true;
+    if(e.key === "Enter") playRound();
+  });
+
+  els.newMatchBtn.addEventListener("click", ()=>{
+    state.youScore = 0; state.cpuScore = 0; state.round = 1;
+    els.youScore.textContent = 0; els.cpuScore.textContent = 0; els.roundNow.textContent = 1;
+    setHand(els.youHand, null); setHand(els.cpuHand, null); setOutcome(OUT.DRAW);
+    progress();
+    toast("New match ready.");
+  });
+
+  els.resetBalBtn.addEventListener("click", ()=>{
+    if(c
